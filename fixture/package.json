@@ -1,0 +1,12 @@
+{
+  "name": "rostertrim",
+  "version": "1.0.0",
+  "description": "Remove duplicate workshop registrations by email.",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "demo": "node src/cli.js examples/guests.csv",
+    "test": "node --test"
+  }
+}

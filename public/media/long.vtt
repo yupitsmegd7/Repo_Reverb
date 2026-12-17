@@ -1,0 +1,133 @@
+WEBVTT
+
+1
+00:00:00.499 --> 00:00:01.750
+Picture this.
+
+2
+00:00:02.431 --> 00:00:04.705
+Your workshop starts in an hour,
+
+3
+00:00:04.930 --> 00:00:09.060
+and you’re about to send the room
+number to everyone who signed up.
+
+4
+00:00:09.956 --> 00:00:12.167
+You’ve got three registrations.
+
+5
+00:00:12.960 --> 00:00:15.170
+How many emails would you send?
+
+6
+00:00:16.259 --> 00:00:19.259
+Let’s open the guest list in RosterTrim.
+
+7
+00:00:20.031 --> 00:00:22.882
+There’s Ava, then Lee, then Ava again.
+
+8
+00:00:23.848 --> 00:00:28.597
+At first glance, the two addresses
+for Ava look a little different.
+
+9
+00:00:29.486 --> 00:00:31.291
+Can you spot what’s changed?
+
+10
+00:00:32.524 --> 00:00:35.012
+The first starts with a capital A.
+
+11
+00:00:35.754 --> 00:00:41.293
+The last has a lowercase A and a
+little extra space on either side.
+
+12
+00:00:42.412 --> 00:00:47.098
+RosterTrim makes a copy of
+each address for comparison.
+
+13
+00:00:48.088 --> 00:00:52.240
+It trims those spaces, switches
+the letters to lowercase,
+
+14
+00:00:52.594 --> 00:00:56.021
+and checks a set of
+addresses it’s seen before.
+
+15
+00:00:57.311 --> 00:00:58.839
+Let’s walk through it.
+
+16
+00:00:59.529 --> 00:01:03.979
+The set starts empty, so
+Ava’s first address goes in.
+
+17
+00:01:04.555 --> 00:01:06.232
+Lee’s goes in too.
+
+18
+00:01:07.254 --> 00:01:09.571
+Now we get to that last row.
+
+19
+00:01:10.375 --> 00:01:12.692
+Once we clean it up, there’s a match.
+
+20
+00:01:13.610 --> 00:01:16.440
+The duplicate count goes up by one,
+
+21
+00:01:16.745 --> 00:01:21.367
+and we keep Ava’s first
+registration, capital A and all.
+
+22
+00:01:22.608 --> 00:01:23.944
+Want to try it?
+
+23
+00:01:24.638 --> 00:01:29.302
+With Node 20 installed, open a
+terminal in the project folder.
+
+24
+00:01:30.238 --> 00:01:34.348
+Type npm ci to install the dependencies.
+
+25
+00:01:35.404 --> 00:01:37.721
+Then type npm run demo.
+
+26
+00:01:38.798 --> 00:01:43.163
+You should see three rows, two
+unique emails, and one duplicate.
+
+27
+00:01:44.348 --> 00:01:47.263
+So, two inboxes for the room number.
+
+28
+00:01:48.007 --> 00:01:50.282
+How many people actually showed up?
+
+29
+00:01:51.236 --> 00:01:53.148
+That’s a different question.
+
+30
+00:01:53.911 --> 00:01:59.407
+Try adding a two to Ava’s last address
+and see what happens to the count.
+

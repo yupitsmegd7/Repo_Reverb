@@ -1,0 +1,12 @@
+Kokoro-82M v1.0 by hexgrad. Apache License 2.0.
+https://huggingface.co/hexgrad/Kokoro-82M
+The vocabulary, af_heart voice and quantized ONNX conversion come from
+https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX
+The model is reassembled from the kokoro-q8-shards npm package.
+
+phonemizer by Xenova, Apache License 2.0
+https://github.com/xenova/phonemizer.js
+Includes eSpeak NG. Sources and GPL terms at https://github.com/espeak-ng/espeak-ng
+
+ONNX Runtime Web by Microsoft, MIT License
+https://github.com/microsoft/onnxruntime

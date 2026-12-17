@@ -1,0 +1,132 @@
+[
+  {
+    "id": "problem",
+    "title": "Three signups, two emails?",
+    "spokenText": "Three registrations. Send three confirmation emails, or just two?",
+    "captionText": "Three registrations. Send three confirmation emails, or just two?",
+    "startMs": 0,
+    "endMs": 5000,
+    "lines": [
+      "3 registrations",
+      "2 unique addresses"
+    ],
+    "demoStepIds": [
+      "summary"
+    ],
+    "claimIds": [
+      "check"
+    ],
+    "shot": "problem"
+  },
+  {
+    "id": "input",
+    "title": "Meet RosterTrim",
+    "spokenText": "Roster Trim helps workshop organizers spot duplicate emails. Here are three sample registrations.",
+    "captionText": "RosterTrim helps workshop organizers spot duplicate emails. Here are three sample registrations.",
+    "startMs": 5000,
+    "endMs": 12000,
+    "lines": [
+      "examples/guests.csv",
+      "Ava@example.org",
+      "lee@example.org",
+      "ava@example.org"
+    ],
+    "demoStepIds": [
+      "read"
+    ],
+    "claimIds": [
+      "purpose",
+      "read-csv"
+    ],
+    "shot": "input"
+  },
+  {
+    "id": "code",
+    "title": "Compare a consistent key",
+    "spokenText": "For each row, the program trims spaces and converts the email to lowercase. It checks a set of addresses it has already seen. New addresses join the set.",
+    "captionText": "For each row, the program trims spaces and converts the email to lowercase. It checks a set of addresses it has already seen. New addresses join the set.",
+    "startMs": 12000,
+    "endMs": 23000,
+    "lines": [
+      "src/roster.js",
+      "const key = row.email.trim().toLowerCase()",
+      "if (seen.has(key)) {"
+    ],
+    "demoStepIds": [
+      "normalize",
+      "decide"
+    ],
+    "claimIds": [
+      "matching",
+      "policy"
+    ],
+    "shot": "code"
+  },
+  {
+    "id": "flow",
+    "title": "Follow the matching rows",
+    "spokenText": "Look at the first and last addresses. One starts with a capital A. Roster Trim trims extra spaces and compares both addresses in lowercase. They now match, so it keeps the first registration. Three rows become two unique email addresses.",
+    "captionText": "Look at the first and last addresses. One starts with a capital A. RosterTrim trims extra spaces and compares both addresses in lowercase. They now match, so it keeps the first registration. Three rows become two unique email addresses.",
+    "startMs": 23000,
+    "endMs": 42000,
+    "lines": [
+      "Ava@example.org",
+      "lee@example.org",
+      "ava@example.org",
+      "3 rows, 2 unique emails, 1 duplicate"
+    ],
+    "demoStepIds": [
+      "read",
+      "normalize",
+      "decide",
+      "keep",
+      "skip",
+      "summary"
+    ],
+    "claimIds": [
+      "read-csv",
+      "matching",
+      "policy",
+      "check"
+    ],
+    "shot": "flow"
+  },
+  {
+    "id": "setup",
+    "title": "Run the demo",
+    "spokenText": "To try it, use Node twenty. From the project root, run N P M C I to install. Then type N P M run demo and check the totals.",
+    "captionText": "To try it, use Node 20. From the project root, run npm ci to install. Then type npm run demo and check the totals.",
+    "startMs": 42000,
+    "endMs": 53000,
+    "lines": [
+      "Node 20",
+      "npm ci",
+      "npm run demo"
+    ],
+    "demoStepIds": [
+      "read"
+    ],
+    "claimIds": [],
+    "shot": "setup"
+  },
+  {
+    "id": "close",
+    "title": "What the count means",
+    "spokenText": "Distinct addresses don't prove attendance. Open the guide and try changing the last address.",
+    "captionText": "Distinct addresses don't prove attendance. Open the guide and try changing the last address.",
+    "startMs": 53000,
+    "endMs": 60000,
+    "lines": [
+      "2 unique addresses",
+      "Attendance unknown",
+      "Try ava2@example.org"
+    ],
+    "demoStepIds": [
+      "summary"
+    ],
+    "claimIds": [
+      "limits"
+    ],
+    "shot": "close"
+  }
+]

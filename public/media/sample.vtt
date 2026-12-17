@@ -1,0 +1,80 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.750
+Three registrations.
+
+2
+00:00:02.010 --> 00:00:04.861
+Send three confirmation
+emails, or just two?
+
+3
+00:00:05.164 --> 00:00:09.422
+RosterTrim helps workshop
+organizers spot duplicate emails.
+
+4
+00:00:09.570 --> 00:00:11.894
+Here are three sample registrations.
+
+5
+00:00:12.318 --> 00:00:17.259
+For each row, the program trims spaces
+and converts the email to lowercase.
+
+6
+00:00:17.687 --> 00:00:20.623
+It checks a set of addresses
+it has already seen.
+
+7
+00:00:20.925 --> 00:00:22.709
+New addresses join the set.
+
+8
+00:00:23.400 --> 00:00:25.674
+Look at the first and last addresses.
+
+9
+00:00:26.244 --> 00:00:28.198
+One starts with a capital A.
+
+10
+00:00:28.864 --> 00:00:34.082
+RosterTrim trims extra spaces and
+compares both addresses in lowercase.
+
+11
+00:00:34.721 --> 00:00:37.891
+They now match, so it keeps
+the first registration.
+
+12
+00:00:38.667 --> 00:00:41.603
+Three rows become two
+unique email addresses.
+
+13
+00:00:42.395 --> 00:00:44.521
+To try it, use Node 20.
+
+14
+00:00:44.980 --> 00:00:48.791
+From the project root,
+run npm ci to install.
+
+15
+00:00:49.353 --> 00:00:52.609
+Then type npm run demo
+and check the totals.
+
+16
+00:00:53.348 --> 00:00:55.964
+Distinct addresses don't prove attendance.
+
+17
+00:00:56.564 --> 00:00:59.670
+Open the guide and try
+changing the last address.
+

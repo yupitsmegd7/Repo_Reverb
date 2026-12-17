@@ -1,0 +1,17 @@
+**
+!api/
+!api/*.py
+!api/*.mjs
+!api/requirements.txt
+!api/migrations/
+!api/migrations/*.sql
+!renderer/
+!renderer/*.py
+!package.json
+!src/
+!src/types.ts
+!src/analysis/
+!src/analysis/*.ts
+!public/
+!public/media/
+!public/media/sample.json

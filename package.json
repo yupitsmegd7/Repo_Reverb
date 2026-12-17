@@ -1,0 +1,40 @@
+{
+  "name": "repo-reverb",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "next build --webpack",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs src/map/*.test.mjs src/presenter/*.test.mjs",
+    "predev": "node scripts/prepare-voice.mjs",
+    "prebuild": "node scripts/prepare-voice.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.2.0",
+    "@fontsource-variable/geist-mono": "^5.2.0",
+    "lucide-react": "0.562.0",
+    "next": "^16.2.6",
+    "mespeak": "2.0.2",
+    "mp4-muxer": "5.2.2",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
+    "@fontsource/instrument-serif": "5.3.1",
+    "@fontsource-variable/instrument-sans": "5.3.1",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "phonemizer": "1.2.1",
+    "onnxruntime-web": "1.22.0",
+    "kokoro-q8-shards": "1.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/node": "^24.0.0",
+    "@types/dom-webcodecs": "0.1.19",
+    "eslint": "^9.38.0",
+    "typescript-eslint": "^8.46.0",
+    "typescript": "5.9.3"
+  }
+}

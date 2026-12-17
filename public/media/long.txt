@@ -1,0 +1,11 @@
+Picture this. Your workshop starts in an hour, and you’re about to send the room number to everyone who signed up. You’ve got three registrations. How many emails would you send?
+
+Let’s open the guest list in RosterTrim. There’s Ava, then Lee, then Ava again. At first glance, the two addresses for Ava look a little different. Can you spot what’s changed?
+
+The first starts with a capital A. The last has a lowercase A and a little extra space on either side. RosterTrim makes a copy of each address for comparison. It trims those spaces, switches the letters to lowercase, and checks a set of addresses it’s seen before.
+
+Let’s walk through it. The set starts empty, so Ava’s first address goes in. Lee’s goes in too. Now we get to that last row. Once we clean it up, there’s a match. The duplicate count goes up by one, and we keep Ava’s first registration, capital A and all.
+
+Want to try it? With Node 20 installed, open a terminal in the project folder. Type npm ci to install the dependencies. Then type npm run demo. You should see three rows, two unique emails, and one duplicate.
+
+So, two inboxes for the room number. How many people actually showed up? That’s a different question. Try adding a two to Ava’s last address and see what happens to the count.

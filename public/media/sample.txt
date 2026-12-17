@@ -1,0 +1,11 @@
+Three registrations. Send three confirmation emails, or just two?
+
+RosterTrim helps workshop organizers spot duplicate emails. Here are three sample registrations.
+
+For each row, the program trims spaces and converts the email to lowercase. It checks a set of addresses it has already seen. New addresses join the set.
+
+Look at the first and last addresses. One starts with a capital A. RosterTrim trims extra spaces and compares both addresses in lowercase. They now match, so it keeps the first registration. Three rows become two unique email addresses.
+
+To try it, use Node 20. From the project root, run npm ci to install. Then type npm run demo and check the totals.
+
+Distinct addresses don't prove attendance. Open the guide and try changing the last address.

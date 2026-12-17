@@ -1,0 +1,88 @@
+name: repo-reverb
+x-common: &common
+  build:
+    context: .
+    dockerfile: api/Dockerfile
+  image: repo-reverb-local
+  init: true
+  restart: unless-stopped
+  read_only: true
+  tmpfs:
+    - /tmp:size=256m,noexec,nosuid
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  volumes:
+    - artifacts:/var/lib/repo-tour
+  depends_on:
+    db:
+      condition: service_healthy
+    queue:
+      condition: service_healthy
+
+x-config: &config
+  DATABASE_URL: postgresql://tour:${POSTGRES_PASSWORD:?Generate a password using api/README.md}@db:5432/tours
+  REDIS_URL: redis://queue:6379/0
+  JOB_TTL_SECONDS: ${JOB_TTL_SECONDS:-86400}
+  MAX_ACTIVE_JOBS: ${MAX_ACTIVE_JOBS:-12}
+  MAX_RETAINED_JOBS: ${MAX_RETAINED_JOBS:-200}
+  S3_BUCKET: ${S3_BUCKET:-}
+  S3_ENDPOINT: ${S3_ENDPOINT:-}
+  AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+  AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+  AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tours
+      POSTGRES_USER: tour
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tour", "-d", "tours"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  queue:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    restart: unless-stopped
+    volumes:
+      - queue:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  api:
+    <<: *common
+    environment:
+      <<: *config
+      WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      GATEWAY_SECRET: ${GATEWAY_SECRET:-}
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8000/health',headers={'X-Gateway-Secret':os.getenv('GATEWAY_SECRET','')}),timeout=5)"]
+      interval: 15s
+      timeout: 8s
+      retries: 5
+  worker:
+    <<: *common
+    command: ["python", "-m", "api.worker"]
+    environment:
+      <<: *config
+      TOUR_MUSIC: ${TOUR_MUSIC:-0}
+      TOUR_VOICE: ${TOUR_VOICE:-auto}
+    mem_limit: 3g
+    cpus: 3
+    pids_limit: 384
+
+volumes:
+  database:
+  queue:
+  artifacts:

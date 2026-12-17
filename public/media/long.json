@@ -1,0 +1,104 @@
+[
+  {
+    "id": "problem",
+    "title": "Would you send three emails?",
+    "captionText": "Picture this. Your workshop starts in an hour, and you’re about to send the room number to everyone who signed up. You’ve got three registrations. How many emails would you send?",
+    "spokenText": "Picture this. Your workshop starts in an hour, and you’re about to send the room number to everyone who signed up. You’ve got three registrations. How many emails would you send?",
+    "lines": [
+      "3 registrations",
+      "How many inboxes?"
+    ],
+    "demoStepIds": [
+      "summary"
+    ],
+    "startMs": 0,
+    "endMs": 15696
+  },
+  {
+    "id": "input",
+    "title": "Meet RosterTrim",
+    "captionText": "Let’s open the guest list in RosterTrim. There’s Ava, then Lee, then Ava again. At first glance, the two addresses for Ava look a little different. Can you spot what’s changed?",
+    "spokenText": "Let’s open the guest list in Roster Trim. There’s Ava, then Lee, then Ava again. At first glance, the two addresses for Ava look a little different. Can you spot what’s changed?",
+    "lines": [
+      "examples/guests.csv",
+      "Ava@example.org",
+      "lee@example.org",
+      "ava@example.org"
+    ],
+    "demoStepIds": [
+      "read"
+    ],
+    "startMs": 15696,
+    "endMs": 31899
+  },
+  {
+    "id": "code",
+    "title": "What counts as a match?",
+    "captionText": "The first starts with a capital A. The last has a lowercase A and a little extra space on either side. RosterTrim makes a copy of each address for comparison. It trims those spaces, switches the letters to lowercase, and checks a set of addresses it’s seen before.",
+    "spokenText": "The first starts with a capital A. The last has a lowercase A and a little extra space on either side. Roster Trim makes a copy of each address for comparison. It trims those spaces, switches the letters to lowercase, and checks a set of addresses it’s seen before.",
+    "lines": [
+      "src/roster.js",
+      "const key = row.email.trim().toLowerCase()",
+      "if (seen.has(key)) {"
+    ],
+    "demoStepIds": [
+      "normalize",
+      "decide"
+    ],
+    "startMs": 31899,
+    "endMs": 56709
+  },
+  {
+    "id": "flow",
+    "title": "Why the first row stays",
+    "captionText": "Let’s walk through it. The set starts empty, so Ava’s first address goes in. Lee’s goes in too. Now we get to that last row. Once we clean it up, there’s a match. The duplicate count goes up by one, and we keep Ava’s first registration, capital A and all.",
+    "spokenText": "Let’s walk through it. The set starts empty, so Ava’s first address goes in. Lee’s goes in too. Now we get to that last row. Once we clean it up, there’s a match. The duplicate count goes up by one, and we keep Ava’s first registration, capital A and all.",
+    "lines": [
+      "Ava@example.org",
+      "lee@example.org",
+      "ava@example.org",
+      "3 rows, 2 unique emails, 1 duplicate"
+    ],
+    "demoStepIds": [
+      "read",
+      "normalize",
+      "decide",
+      "keep",
+      "skip",
+      "summary"
+    ],
+    "startMs": 56709,
+    "endMs": 82025
+  },
+  {
+    "id": "setup",
+    "title": "Run the demo",
+    "captionText": "Want to try it? With Node 20 installed, open a terminal in the project folder. Type npm ci to install the dependencies. Then type npm run demo. You should see three rows, two unique emails, and one duplicate.",
+    "spokenText": "Want to try it? With Node twenty installed, open a terminal in the project folder. Type N P M C I to install the dependencies. Then type N P M run demo. You should see three rows, two unique emails, and one duplicate.",
+    "lines": [
+      "Node 20",
+      "npm ci",
+      "npm run demo"
+    ],
+    "demoStepIds": [
+      "read"
+    ],
+    "startMs": 82025,
+    "endMs": 103797
+  },
+  {
+    "id": "close",
+    "title": "Change the last address",
+    "captionText": "So, two inboxes for the room number. How many people actually showed up? That’s a different question. Try adding a two to Ava’s last address and see what happens to the count.",
+    "spokenText": "So, two inboxes for the room number. How many people actually showed up? That’s a different question. Try adding a two to Ava’s last address and see what happens to the count.",
+    "lines": [
+      "3 rows, 2 unique emails, 1 duplicate",
+      "Try ava2@example.org"
+    ],
+    "demoStepIds": [
+      "summary"
+    ],
+    "startMs": 103797,
+    "endMs": 120000
+  }
+]

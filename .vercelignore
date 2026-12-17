@@ -1,0 +1,17 @@
+# Optional Docker services run separately from the static website.
+/api/
+/renderer/
+/docker-compose.yml
+
+# Use the locked dependencies and generate assets during the Vercel build.
+/node_modules/
+/.next/
+/out/
+/public/neural/runtime/
+/.vercel/
+/.env
+/.env.*
+/.venv/
+/artifacts/
+*.tsbuildinfo
+*.log

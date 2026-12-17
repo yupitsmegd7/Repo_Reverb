@@ -32,6 +32,23 @@ Open [localhost:3000](http://localhost:3000) and choose **Try a sample repo**. S
 
 For a production static build run `npm run build`. Serve the generated `out/` at the root of a web origin. For example, use `python -m http.server 8080 --directory out` and open [localhost:8080](http://localhost:8080). Use HTTPS on a deployed origin for clipboard and WebCodecs support. The site uses static assets and fragment navigation.
 
+## Deploy to Vercel
+
+Run these commands from the repository root with Node.js 24 and npm installed. The Vercel CLI runs through `npx` without a global install.
+
+```sh
+npx --yes vercel@latest login
+npx --yes vercel@latest deploy --prod
+```
+
+On the first run, choose your Vercel account or team. Create a project named `repo-reverb` or link the matching project if it already exists. Keep the root directory at `./` and use the checked-in settings. The CLI prints the production URL. For later releases, run just the second command from the same folder.
+
+[vercel.json](vercel.json) uses the **Other** preset, runs `npm ci` and `npm run build`, and serves the static `out/` directory. The npm prebuild step verifies the voice model and copies its files into the build. You can run those same two npm commands locally to check the build before deploying.
+
+The browser version needs no API keys, database or environment variables. Leave `NEXT_PUBLIC_REPO_REVERB_API` and its legacy alias `NEXT_PUBLIC_REPO_TOUR_API` unset. [.vercelignore](.vercelignore) excludes the optional Python API, renderer, local environment files and generated assets from the upload. To use server-side jobs, [host the API separately](api/README.md) and set its public HTTPS URL before rebuilding the website.
+
+After deployment, open **Try a sample repo**. Check **Project Guide** and play a sample in **Video Studio**. Edit one line and preview its voice to verify that the deployed speech files load.
+
 ## Walk through RosterTrim
 
 1. Open the sample and select **Setup commands**. Download **RosterTrim.zip**, extract it and start in the folder containing `fixture`. Inspect the install and demo commands. **View source** reveals the contributing lines. The short revision for this fictional project identifies the local fixture.

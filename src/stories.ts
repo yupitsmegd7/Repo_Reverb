@@ -1,3 +1,4 @@
+import { codeNotes } from './analysis/codeNotes.mjs'
 import type { Evidence, Target, Tour } from './types.ts'
 
 export type Story = {
@@ -5,7 +6,7 @@ export type Story = {
   title: string
   excerpt: string
   file: string
-  sections: { title: string; text: string; evidenceIds: string[]; stepId?: string }[]
+  sections: { title: string; text: string; detail?: string; evidenceIds: string[]; stepId?: string }[]
 }
 type Section = Story['sections'][number]
 
@@ -18,7 +19,8 @@ function sampleStories(tour: Tour, alt: boolean): Story[] {
     tour.evidence.find(e => e.path === path && e.startLine === start && e.endLine === end)?.id
   const section = (title: string, text: string, stepId: string, ...ids: (string|undefined)[]): Section =>
     ({title, text, stepId, evidenceIds: ids.filter((id): id is string => !!id)})
-  return [
+  const summary=alt?'3 rows, 3 unique emails, 0 duplicates':'3 rows, 2 unique emails, 1 duplicate'
+  const posts:Story[] = [
     {
       id: 'matching', title: 'How RosterTrim spots a duplicate', file: roster,
       excerpt: alt
@@ -74,6 +76,31 @@ function sampleStories(tour: Tour, alt: boolean): Story[] {
       ]
     }
   ]
+  const details = [
+    [
+      'A name would be a poor way to identify a registration. Two different people might both be called Ava, and one person might type their name two different ways. This tool answers a narrower question. Has the same inbox appeared before?',
+      'Read `row.email.trim().toLowerCase()` from left to right. The first operation removes whitespace at the ends. The second changes the case of letters. Each produces a new string, so the program can compare the cleaned version while keeping the address exactly as it was entered.'+
+        (alt?' The digit in `ava2@example.org` survives both steps.':' That’s why the first Ava keeps her capital A.'),
+      'After two rows, `seen` contains `ava@example.org` and `lee@example.org`. A set stores each distinct value once. Checking the set saves the program from scanning all the earlier rows for each new arrival.\n\nWhy keep a second collection? The set remembers only the cleaned keys. The list called `kept` preserves the names, spelling and order of the original registrations.',
+      (alt?'The last lookup returns `false`. The loop reaches `seen.add(key)` and `kept.push(row)` again. Both Avas survive because their email addresses differ.':
+        'The last lookup returns `true`. The instruction `continue` skips the two lines that would save the third row. The loop would still process a fourth signup. This rule also drops later corrections to a name if the address stays the same.')+
+        '\n\nThe terminal prints `'+summary+'`.'
+    ],
+    [
+      'Try `node src/cli.js '+csv+'` from the sample folder. The first two entries in `process.argv` identify Node and the script. Index 2 holds the first argument you supplied, which is the path to the guest list. The command `npm run demo` always chooses the original list.',
+      'Four nonempty lines become three registrations. The first line labels the columns, so `slice(1)` drops it. Then `filter(Boolean)` removes empty strings and `map()` turns each remaining line into a pair of fields. A file without a header would silently lose its first guest.',
+      'Take the line `"Park, Ava",ava@example.org`. Splitting at every comma yields three pieces. The first two are `"Park` and ` Ava"`. The real email is in the third piece, which the code never reads. Matching addresses later cannot fix a column the parser already lost.',
+      'The return value contains more than the printed line. A caller could use `result.kept` to save a cleaned list, or `result.duplicates` to count repeated entries. The current command reads only `result.summary`. It never writes a replacement CSV.'
+    ],
+    [
+      'The first check also confirms that the spaces are present before matching. Otherwise the fixture could accidentally stop testing whitespace. The final comparison checks the order and contents of the surviving rows. To catch changes made directly to those rows, keep an independent copy of the input before calling the function.',
+      'A shortcut that drops every repeated name would appear to work on the original file. It would fail on `distinct.csv`, where Ava appears twice but uses two inboxes. Varying just this one field helps isolate which comparison drives the result.',
+      'Try predicting a fourth signup that repeats the first address. Starting with the original guest list, the expected summary would be `4 rows, 2 unique emails, 2 duplicates`. Each row takes exactly one branch, so `kept.length + duplicates` should always equal `rows.length` for a completed run.'
+    ]
+  ]
+  posts[1].sections.push(section('What gets printed?', 'The rows go into `trimRoster`. It returns the rows it kept, a count of repeated emails and a short message. The command prints just that message. For this file, it reads `'+summary+'`.', 'summary', ref(roster,21,23),ref(cli,4,7)))
+  for(const [i,post] of posts.entries())post.sections.forEach((part,j)=>{part.detail=details[i][j]})
+  return posts
 }
 
 const basename = (path: string) => path.split('/').at(-1) || path
@@ -108,6 +135,10 @@ function focus(source: Evidence) {
     [/\b(?:console\.log|print|println!)\(/, 'Look at the expression inside the print call. It tells you which value the program sends to the console.'],
     [/\breturn\b/, 'Find the `return` statement. When execution reaches it, the function hands control back to the caller. Trace any value it returns to where that value came from.']
   ]
+  const notes = codeNotes(source)
+  const key = notes.find(note=>/whitespace|convert|split|replace|keep only|new list|Append|Print |JSON|network|already in|file path|number of items/.test(note.text))
+  if (key) return {name:name || file, text:(key.text.startsWith('Inside ')?'':intro)+key.text}
+  if(notes.length) return {name:name || file,text:(notes[0].text.startsWith('Inside ')?'':intro)+notes[0].text}
   const detail = patterns.find(([pattern]) => pattern.test(code))?.[1]
   return {name:name || file, text:intro + (detail || 'Identify a name the code uses and look for its definition or import. That line tells you where to continue reading.')}
 }
@@ -136,11 +167,33 @@ export function stories(tour: Tour, target: Target, alt: boolean): Story[] {
       earlier.text += '\n\n' + part.text
       earlier.evidenceIds = [...new Set([...earlier.evidenceIds, ...part.evidenceIds])]
       earlier.stepId ??= part.stepId
+      if(part.detail)earlier.detail=[earlier.detail,part.detail].filter(Boolean).join('\n\n')
     } else sections.push({...part})
   }
-  if (pair) add({...example, title:'Try the example on paper', text:example.text + ' Compare the input and the expected result. Which characters changed, and which stayed the same?'})
+  if (pair) {
+    const values=example.text.match(/turning “(.+)” into “(.+)”\.$/)
+    let detail='The first quoted value is the input. The second is the result the author expects. Compare both before relying on this behavior.'
+    if(values){
+      const [,input,output]=values
+      let start=0,end=0
+      while(start<Math.min(input.length,output.length) && input[start]===output[start])start++
+      while(end<Math.min(input.length,output.length)-start && input.at(-end-1)===output.at(-end-1))end++
+      const show=(s:string)=>s===' '?'a space':s?'“'+s+'”':'nothing'
+      if(input!==output)detail='Compare the two values from left to right. The first difference is at character '+(start+1)+'. The changed portion goes from '+show(input.slice(start,input.length-end))+' to '+show(output.slice(start,output.length-end))+'. One example tells us what to expect for this input. It cannot establish the rule for every input.'
+    }
+    add({...example,title:'Start with a concrete example',detail})
+  }
   const subject = entry && focus(entry)
-  if (entry && subject) add({title:'Read the implementation', text:subject.text, evidenceIds:[entry.id], stepId:action?.id})
+  if (entry && subject) {
+    const notes = codeNotes(entry)
+    const result = notes.slice().reverse().find(n=>/^(?:Return |Send |Print |Write |The function ends|Read the length)|back to the caller/.test(n.text))
+    const branch = notes.find(n=>n.text.startsWith('If '))
+    const extra = [branch,result].filter((n,i,all)=>n && all.indexOf(n)===i && !subject.text.includes(n.text))
+      .map(n=>'On line '+n!.line+', '+n!.text.replace(/^[A-Z]/,c=>c.toLowerCase())).join(' ')
+    add({title:'What happens in '+subject.name+'?', text:subject.text,
+      detail: extra || (pair?'The expected value comes from the README. The source below shows the operation to check against it. Repo Reverb reads this code without running it.':undefined),
+      evidenceIds:[entry.id], stepId:action?.id})
+  }
   if (example && !pair && !example.evidenceIds.every(id => id === entry?.id)) add(example)
   const inScope = (path: string) => (target.cwd === '.' || path.startsWith(target.cwd + '/')) &&
     !tour.targets.some(t => t.cwd !== '.' && t.id !== target.id &&
@@ -159,7 +212,19 @@ export function stories(tour: Tour, target: Target, alt: boolean): Story[] {
           'When you see ' + d.to + ' here, look at what comes into scope. Is it a single function, a class or the whole module?',
           'To understand the role of ' + d.to + ', look up the first place that uses its imported names. Check which arguments come from this file and which values come back.'
         ][index]
-    return {title:basename(d.to), text:detail, evidenceIds:refs}
+    const name=basename(d.to)
+    const roles:Record<string,string>={
+      'node:fs':'This file imports Node’s file system module. It gives JavaScript access to files and folders on the machine running the program.',
+      'node:path':'This module helps the program build and interpret file paths across operating systems.',
+      'react':'React lets this file describe a screen as components. A component can render a different view when its inputs or state change.',
+      'express':'Express maps HTTP requests to functions. The path and method determine which handler receives a request.',
+      'pandas':'Pandas represents data in tables. Each column can be selected or transformed separately.',
+      'numpy':'NumPy lets a calculation operate on many values in an array at once.',
+      'fastapi':'FastAPI connects a web request to a Python function. The route identifies the address and the function handles the request.',
+      'torch':'PyTorch represents data as tensors, arrays that can hold inputs, model weights and predictions.'
+    }
+    const role=Object.hasOwn(roles,d.to)?roles[d.to]:undefined
+    return {title:name, text:role||detail, detail:role?detail:undefined, evidenceIds:refs}
   })
   if (imports.length >= 2 && entry) {
     more.push({id:'imports', title:'What ' + basename(entry.path) + ' imports', file:entry.path,
@@ -169,7 +234,7 @@ export function stories(tour: Tour, target: Target, alt: boolean): Story[] {
   const check = target.steps.find(s => s.id === 'summary')
   const proof = evidence(check?.evidenceIds || [])[0]
   if (proof && isTest(proof.path)) {
-    add({title:'Read the test', stepId:check?.id, text:'Find the expected value in ' + basename(proof.path) + ' and compare it with the value the code produces. A test describes a check. You still need to run it to know whether it passes.', evidenceIds:[proof.id]})
+    add({title:'Read the test', stepId:check?.id, text:'The file ' + basename(proof.path) + ' contains a test. Its checks describe the behavior the author expects. Run the test to see whether this version passes.',detail:'Start with the input passed to the code. Predict the result before you read the assertion, the line that checks the answer. Then change one input at a time. If the result changes unexpectedly, the first differing step is a useful place to investigate.', evidenceIds:[proof.id]})
   } else if (check && proof && !example) {
     add({title:'Check the documented result',stepId:check.id,text:'The project gives an example of the output here. Compare it with the same input on your machine before relying on it.',evidenceIds:[proof.id]})
   }
@@ -191,7 +256,7 @@ export function stories(tour: Tour, target: Target, alt: boolean): Story[] {
   const title = subject ? 'Inside ' + subject.name : 'Reading ' + basename(file)
   const excerpt = subject
     ? pair ? 'Take the example in the README and compare it with the code in ' + basename(file) + '. Where does the result come from?'
-      : 'Open ' + file + ' at line ' + entry?.startLine + ' and follow the code, one expression at a time.'
+      : 'Follow ' + subject.name + ' in ' + file + '. Start with the main idea and trace the values through the code.'
     : 'See what the available files explain about ' + target.name + ' and which questions are still open.'
   return [{id:'walkthrough', title, file, excerpt, sections}, ...more]
 }

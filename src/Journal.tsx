@@ -1,9 +1,11 @@
-import {memo, useEffect, useRef, type ReactNode} from 'react'
+import {memo, useEffect, useRef, useState, type ReactNode} from 'react'
 import {BookOpen, FileCode2, GitBranch, KeyRound, SquareTerminal, Text} from 'lucide-react'
 import {tourPath} from './session'
 import type {Evidence, ToolProps} from './types'
 import type {Story} from './stories'
 import Excerpt from './Excerpt'
+import {explainProject} from './projectExplanation'
+import {codeNotes} from './analysis/codeNotes.mjs'
 
 export type GuideProps=ToolProps & {story?:string;readStory:(story?:string)=>void}
 type Page={p:GuideProps;posts:Story[]}
@@ -70,7 +72,7 @@ function Byline({post,p}:{post:Story;p:GuideProps}){
   return <button className="file-credit" onClick={()=>p.showSource(source.id)} title="View source">{content}</button>
 }
 function PostMeta({post,p}:{post:Story;p:GuideProps}){
-  const words=[post.excerpt,...post.sections.map(s=>s.text)].join(' ').split(/\s+/).length
+  const words=[post.excerpt,...post.sections.map(s=>[s.text,s.detail].filter(Boolean).join(" "))].join(' ').split(/\s+/).length
   const minutes=Math.max(1,Math.ceil((words+post.sections.filter(s=>s.evidenceIds.length).length*46)/205))
   const date=new Date(p.tour.createdAt)
   return <div className="post-meta">
@@ -119,6 +121,7 @@ export function Journal({posts,p}:Page){
       <div>
         <p>{t.description}</p>
         <nav aria-label="Guide shortcuts">
+          <button onClick={()=>jump('how-it-works')}><BookOpen size={16}/>How it works</button>
           <button onClick={()=>jump('project-overview')}><Text size={16}/>Overview</button>
           <button onClick={()=>jump('setup-guide')}><SquareTerminal size={16}/>Setup commands</button>
           <button onClick={()=>jump('ai-guide')}><KeyRound size={15}/>AI API</button>
@@ -128,6 +131,7 @@ export function Journal({posts,p}:Page){
     </header>
     {posts[0]&&<>
       <Preview p={p} post={posts[0]} index={0} hero/>
+      <Explanation p={p}/>
       <More p={p} posts={posts} except={posts[0].id}/>
     </>}
   </div>
@@ -135,7 +139,67 @@ export function Journal({posts,p}:Page){
 function Paragraph({value}:{value:string}){
   return <p>{value.split(/(`[^`\n]+`)/).map((s,i)=>i%2?<code key={i}>{s.slice(1,-1)}</code>:s)}</p>
 }
+function GuestExample({p}:{p:GuideProps}){
+  return <div className="guest-comparison">
+    <div className="reading-options" role="group" aria-label="Last registration">
+      <button aria-pressed={!p.alt} onClick={()=>p.setAlt(false)}>Same inbox</button>
+      <button aria-pressed={p.alt} onClick={()=>p.setAlt(true)}>Different inbox</button>
+    </div>
+    <p aria-live="polite">Last email <code>{p.alt?'ava2@example.org':' ava@example.org '}</code></p>
+  </div>
+}
+
+function Explanation({p}:{p:GuideProps}){
+  const steps=explainProject(p.tour,p.target,p.alt)
+  return <section className="explanation" id="how-it-works">
+    <div>
+      <h2>How it <em>works.</em></h2>
+      {p.tour.sample?<GuestExample p={p}/>:<p className="reading-context">Based on the files in this revision. Repo Reverb hasn’t run the project.</p>}
+    </div>
+    <ol className="reading-steps">
+      {steps.map(part=>{
+        const source=p.tour.evidence.find(e=>e.id===part.evidenceIds[0])
+        return <li key={part.title}>
+          <h3>{part.title}</h3>
+          <Paragraph value={part.text}/>
+          {source&&<button className="note-source" onClick={()=>p.showSource(source.id)}>
+            <FileCode2 size={15}/>{source.path} L{source.startLine}{source.startLine!==source.endLine&&'–'+source.endLine}
+          </button>}
+        </li>
+      })}
+    </ol>
+  </section>
+}
+
+function AnnotatedCode({p,item,deep}:{p:GuideProps;item:Evidence;deep:boolean}){
+  const [selected,select]=useState<number>()
+  const refs=useRef<HTMLDivElement>(null)
+  const notes=deep?codeNotes(item):[]
+  const current=notes.find(note=>note.line===selected)
+  function mark(line:number){
+    select(line)
+    const pre=refs.current?.querySelector('pre')
+    const node=pre?.querySelectorAll('.ex-line')[line-item.startLine]
+    if(pre&&node)pre.scrollTop+=node.getBoundingClientRect().top-pre.getBoundingClientRect().top-pre.clientHeight/2
+  }
+  return <div ref={refs}>
+    <Excerpt item={item} marked={current} showSource={p.showSource} notify={p.notify}/>
+    {!!notes.length&&<div className="line-notes">
+      <h3>Line by line</h3>
+      {notes.map(note=><div key={note.line} className={current===note?'current':''}>
+        <button type="button" aria-label={'Highlight line '+note.line+' in '+item.path} aria-pressed={current===note}
+          onClick={()=>current===note?select(undefined):mark(note.line)}>
+          L{note.line}{note.endLine!==note.line&&'–'+note.endLine}
+        </button>
+        <Paragraph value={note.text}/>
+      </div>)}
+    </div>}
+  </div>
+}
+
 export function Walkthrough({p,posts,post}:Page&{post:Story}){
+  const [deep,setDeep]=useState(true)
+  const canExpand=post.sections.some(part=>part.detail||p.tour.evidence.some(e=>e.id===part.evidenceIds[0]&&codeNotes(e).length))
   const title=useRef<HTMLHeadingElement>(null)
   useEffect(()=>{
     title.current?.focus({preventScroll:true})
@@ -148,13 +212,19 @@ export function Walkthrough({p,posts,post}:Page&{post:Story}){
       <Cover index={posts.indexOf(post)}/>
       <div className="story-prose">
         <Paragraph value={post.excerpt}/>
-        {post.sections.map(({title,text,evidenceIds,stepId},i)=>{
+        {canExpand&&<div className="reading-options" role="group" aria-label="Explanation depth">
+          <button aria-pressed={!deep} onClick={()=>setDeep(false)}>Plain English</button>
+          <button aria-pressed={deep} onClick={()=>setDeep(true)}>In depth</button>
+        </div>}
+        {p.tour.sample&&post.id==='matching'&&<GuestExample p={p}/>}
+        {post.sections.map(({title,text,detail,evidenceIds,stepId},i)=>{
           const [first,...more]=[...new Set(evidenceIds)].map(id=>p.tour.evidence.find(e=>e.id===id)).filter((e):e is Evidence=>!!e)
           const step=p.target.steps.find(s=>s.id===stepId)
           return <section key={i}>
             <h2>{title}</h2>
             {text.split(/\n\n/).map((value,j)=><Paragraph key={j} value={value}/>)}
-            {first&&<Excerpt item={first} showSource={p.showSource} notify={p.notify}/>}
+            {deep&&detail&&<div className="deeper">{detail.split(/\n\n/).map((value,j)=><Paragraph key={j} value={value}/>)}</div>}
+            {first&&<AnnotatedCode key={first.id} item={first} p={p} deep={deep}/>}
             {(!!more.length||step)&&<div className="article-references">
               {step&&<button onClick={()=>p.navigate('guide',step.id)}><GitBranch size={16}/>Show in workflow</button>}
               {more.map(e=><button key={e.id} onClick={()=>p.showSource(e.id)}><FileCode2 size={15}/>{e.path} L{e.startLine}{e.startLine!==e.endLine&&'–'+e.endLine}</button>)}

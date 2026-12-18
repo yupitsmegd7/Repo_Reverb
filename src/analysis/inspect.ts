@@ -102,14 +102,27 @@ export function inspectTarget(ctx:Context,cwd='.',roots=['.']):Target {
     const at=route>=0?route:matching>=0?matching:fn>=0?fn:0
     const line=plain(code[at],90).replace(/\s*[{:]$/,'')
     const info=route>=0?'Inspect the registered endpoint.':matching>=0?'Find the definition of '+symbol+' in '+entry+'.':fn>=0?'Read a definition in '+entry+'.':'Inspect the opening lines in '+entry+'.'
-    const ref=cite(entry,at+1,5)
+    // Keep enough of a definition to show its decisions and return value.
+    // Stop before the next top-level definition, even in a very short file.
+    let span=1
+    const limit=route>=0||fn>=0?18:10
+    for(let j=at+1;j<code.length&&span<limit;j++){
+      const next=code[j]
+      if(/^(?:(?:export|default|async|public|pub)\s+)*(?:(?:def|function|class|fn|func)\s+\w+|const\s+\w+\s*=\s*(?:async\s*)?\([^)]*\)\s*=>)|^@(?:app|router)\./.test(next)
+        && !(route===at&&j===at+1&&/^(?:async )?def /.test(next)))break
+      if(next.length>360)break
+      span++
+      if(/^\}\s*;?\s*$/.test(next))break
+    }
+    while(span>1&&!code[at+span-1].trim())span--
+    const ref=cite(entry,at+1,span)
     if((fn>=0||route>=0) && line)claim('In '+entry+', the inspected source includes “'+line+'”.','source',[ref])
     addDemo(t,'action',useLine>=0?plain(docs[useLine],120):entry,info,line || entry,[ref,...(useLine>=0?[cite(readme,useLine+1)]:[])])
   } else if(useLine>=0) {
     addDemo(t,'action',readme,'Locate the documented function call.',plain(docs[useLine]),[cite(readme,useLine+1)])
   }
   const testFile=scope.find(p=>/(?:^|[./_])(?:test|spec)s?(?:[./_]|$)/i.test(p)&&sourceFile.test(p))
-  const checkLine=testFile?lookup(ctx,testFile,/\b(?:assert|expect|equal|test)\b/):0
+  const checkLine=testFile?(lookup(ctx,testFile,/^\s*(?:assert(?:\.|\s|\()|expect\(|self\.assert\w+\()/) || lookup(ctx,testFile,/\b(?:assert|expect|equal|test)\b/)):0
   if(expected>=0){
     const output=plain(docs[expected].replace(/^(?:\/\/|#)\s*(?:(?:=>|→)\s*)?/,'').replace(/^(?:expected (?:result|output)|output)\s*:\s*/i,''),120)
     if(output){

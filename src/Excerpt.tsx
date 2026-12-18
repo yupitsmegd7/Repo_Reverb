@@ -8,6 +8,7 @@ type Props={
   notify?:(message:string)=>void
   showSource?:(id:string)=>void
   compact?:boolean
+  marked?:{line:number;endLine:number}
 }
 
 // Excerpts can contain arbitrary repository text. Render the original text
@@ -59,7 +60,7 @@ function CopyExcerpt({item,notify}:Pick<Props,'item'|'notify'>){
   </button>
 }
 
-export default function Excerpt({item,notify,showSource,compact=false}:Props){
+export default function Excerpt({item,notify,showSource,marked,compact=false}:Props){
   const range='L'+item.startLine+(item.startLine===item.endLine?'':'–'+item.endLine)
   const lines=item.excerpt.split('\n')
   return <figure className={'rt-excerpt'+(compact?' ex-compact':'')}>
@@ -68,7 +69,7 @@ export default function Excerpt({item,notify,showSource,compact=false}:Props){
       <CopyExcerpt key={item.id} item={item} notify={notify}/>
     </figcaption>
     <pre tabIndex={0} aria-label={item.path+' '+range} key={item.id}>
-      <code>{lines.map((line,i)=><span key={i} className="ex-line">
+      <code>{lines.map((line,i)=><span key={i} className={'ex-line'+(marked&&item.startLine+i>=marked.line&&item.startLine+i<=marked.endLine?' ex-marked':'')}>
         <span className="ex-number" aria-hidden="true" style={{width:Math.max(2,String(item.endLine).length)+'ch'}}>{item.startLine+i}</span>
         {highlight(line,item.path)}{i<lines.length-1?'\n':''}
       </span>)}</code>

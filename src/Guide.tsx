@@ -4,6 +4,8 @@ import type {ToolProps,Tour,Target,AIInfo} from './types'
 import {setupPlan,locationOf,titleOf,type Instruction} from './analysis/plan'
 import {Journal,Walkthrough,type GuideProps} from './Journal'
 import {stories} from './stories'
+import {explainProject} from './projectExplanation'
+import {codeNotes} from './analysis/codeNotes.mjs'
 import WorkflowMap,{overviewSVG,overviewMermaid} from './map'
 
 export const lineTag=(a:number,b:number)=>'L'+a+(b===a?'':'–'+b)
@@ -133,18 +135,25 @@ function guideDocument({tour:t,target:g,alt}:ToolProps,md:boolean){
   const refs=(ids:string[])=>ids.length?'  ('+ids.join(', ')+')':''
   title(g.name,1);line((t.sample?'Sample · ':'')+t.owner+'/'+t.name+' · '+t.sha)
   line(g.description);line([g.audience,...g.stack,'License · '+t.license].join(' / '))
+  title('How it works')
+  for(const step of explainProject(t,g,alt)){title(step.title,3);line(step.text+refs(step.evidenceIds))}
   title('Code walkthroughs')
   for(const story of stories(t,g,alt)){
     title(story.title,3)
     line(story.excerpt)
     for(const part of story.sections){
       title(part.title,4)
-      if(md)line(part.text+refs(part.evidenceIds))
-      else out.push('<p>'+htmlEsc(part.text+refs(part.evidenceIds)).replace(/`([^`\n]+)`/g,'<code>$1</code>')+'</p>')
+      const paragraphs=[part.text,part.detail].filter(Boolean).join('\n\n').split(/\n\n/)
+      for(const [i,para] of paragraphs.entries()){
+        const value=para+(i===paragraphs.length-1?refs(part.evidenceIds):'')
+        if(md)line(value)
+        else out.push('<p>'+htmlEsc(value).replace(/`([^`\n]+)`/g,'<code>$1</code>')+'</p>')
+      }
       const excerpt=t.evidence.find(e=>e.id===part.evidenceIds[0])
       if(excerpt){
         line(excerpt.path+' · '+lineTag(excerpt.startLine,excerpt.endLine))
         code(excerpt.excerpt)
+        for(const note of codeNotes(excerpt))line(lineTag(note.line,note.endLine)+' · '+note.text)
       }
     }
   }
@@ -191,7 +200,12 @@ function guideDocument({tour:t,target:g,alt}:ToolProps,md:boolean){
 export function Exports({p,close}:{p:ToolProps;close:()=>void}){
   const save=(format:string)=>{
     const root=p.tour.name+'-'+p.tour.sha.slice(0,7)
-    if(format==='json')download(root+'.json',new Blob([JSON.stringify({...p.tour,targets:p.tour.targets.map(t=>({...t,walkthroughs:stories(p.tour,t,p.alt),setupPlan:setupPlan(p.tour,t)}))},null,2)],{type:'application/json'}))
+    if(format==='json')download(root+'.json',new Blob([JSON.stringify({...p.tour,targets:p.tour.targets.map(t=>({...t,explanation:explainProject(p.tour,t,p.alt),walkthroughs:stories(p.tour,t,p.alt).map(story=>({
+      ...story,sections:story.sections.map(part=>{
+        const e=p.tour.evidence.find(e=>e.id===part.evidenceIds[0])
+        return {...part,lineNotes:e?codeNotes(e):[]}
+      })
+    })),setupPlan:setupPlan(p.tour,t)}))},null,2)],{type:'application/json'}))
     else if(format==='print'){
       const frame=document.createElement('iframe');frame.hidden=true
       frame.onload=()=>{frame.contentWindow?.print();setTimeout(()=>frame.remove(),90000)}

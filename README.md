@@ -4,6 +4,27 @@ Turn a public GitHub link into a project guide, an interactive workflow map, a n
 
 The landing page pairs a looping cherry tree with garden illustrations, serif headlines and animated text. The muted background plays automatically with no overlay buttons or captions. Under **Capabilities**, move over the mesh for water ripples. Click, tap or use Enter or Space to draw code brackets, a rocket, a heartbeat, Saturn, a cube, a butterfly and a Git branch. Each gesture starts from the current positions and fades to the next color over 0.9 seconds. Green, blue, violet, red and yellow repeat independently of the shapes. The particles return to orbit in their new color. Reduced motion gives you still drawings.
 
+## How Repo Reverb works
+
+Paste a public GitHub link or open **Try a sample repo**. On the Project Guide, choose **How it works** for the shortest path through the example. Each step links to the lines behind it. Open a walkthrough and switch between **Plain English** for the main idea and **In depth** for the reasoning and individual code operations. Select a line number beside a note to highlight the matching code.
+
+### Follow one registration
+
+Ava signs up as `Ava@example.org`. Lee registers next. Another Ava types ` ava@example.org ` with spaces. Should the organizer send two invitations or three?
+
+1. The program reads the file as text. It drops the header and turns the other three lines into records with a name and an email.
+2. It removes the spaces at the ends of each email and converts letters to lowercase. Both versions of Ava’s email now have the same comparison key, `ava@example.org`.
+3. A set stores the keys the program has already seen. The first Ava and Lee each add a new key. The last row matches an existing key, so the program counts it as a duplicate. It keeps the two original rows and prints the totals.
+4. Choose **Different inbox**. Changing the last email to `ava2@example.org` creates a third key. Both people named Ava now stay on the list. This is why the totals count distinct addresses and cannot establish attendance.
+
+### What happens with your own repository
+
+The browser resolves the GitHub link to a specific commit and reads selected text files. It looks for manifests, documentation, imports, entry points, example inputs and tests. If it finds several packages, you can switch the current package in the guide.
+
+The analyzer connects each finding to a file and a line range. For example, if the README shows a function turning “hello dogs” into “hello-dogs”, the guide can point out that the space at position six became a hyphen. It then looks for the function in the source. A documented example is an expected result. An assertion shows a check the author wrote. Neither proves that this version passed a test.
+
+The reader explains recognized JavaScript, TypeScript and Python operations in the displayed excerpts. It skips unsupported lines. A shortened excerpt can omit later branches, and an import alone cannot show that a function ran. Open the original source to check the full context. The guide, workflow, video and presenter notes share the same selected target and revision.
+
 ## What a tour includes
 
 Open **Project Guide** to browse the walkthroughs. Select a cover or headline to read the explanation alongside the referenced code. **Copy** copies the snippet without the line numbers. **View source** opens the corresponding file and range, and **Show in workflow** jumps to the matching step when available. **All walkthroughs** returns to the guide. Use the shortcuts beside the project name to skip directly to setup instructions, API requirements or the workflow map.
@@ -34,7 +55,9 @@ For a production static build run `npm run build`. Serve the generated `out/` at
 
 ## Deploy to Vercel
 
-Run these commands from the repository root with Node.js 24 and npm installed. The Vercel CLI runs through `npx` without a global install.
+For GitHub deployments, import the repository into Vercel and choose **Next.js**. Leave **Root Directory** at the repository root where the main `package.json` and `next.config.mjs` live. Leave the **Output Directory** override off. If the logs mention `api/.next`, clear the `api` root in the project’s build settings and redeploy. The `api/` folder contains a separate Python service.
+
+For a terminal deployment, run these commands from the repository root with Node.js 24 and npm installed. The Vercel CLI runs through `npx` without a global install.
 
 ```sh
 npx --yes vercel@latest login
@@ -43,7 +66,7 @@ npx --yes vercel@latest deploy --prod
 
 On the first run, choose your Vercel account or team. Create a project named `repo-reverb` or link the matching project if it already exists. Keep the root directory at `./` and use the checked-in settings. The CLI prints the production URL. For later releases, run just the second command from the same folder.
 
-[vercel.json](vercel.json) uses the **Other** preset, runs `npm ci` and `npm run build`, and serves the static `out/` directory. The npm prebuild step verifies the voice model and copies its files into the build. You can run those same two npm commands locally to check the build before deploying.
+[vercel.json](vercel.json) uses the **Next.js** preset and runs `npm ci` and `npm run build`. Vercel handles the output directory. A local static build still writes `out/`. The npm prebuild step verifies the voice model and copies its files into the build. You can run those same two npm commands locally to check the build before deploying.
 
 The browser version needs no API keys, database or environment variables. Leave `NEXT_PUBLIC_REPO_REVERB_API` and its legacy alias `NEXT_PUBLIC_REPO_TOUR_API` unset. [.vercelignore](.vercelignore) excludes the optional Python API, renderer, local environment files and generated assets from the upload. To use server-side jobs, [host the API separately](api/README.md) and set its public HTTPS URL before rebuilding the website.
 

@@ -78,6 +78,11 @@ function describe(code,py) {
     return intro
   }
   const n=(v,fallback)=>quoteName(v)||fallback
+  const state=!py&&code.match(/^(?:const|let)\s+\[\s*(\w+)\s*,\s*(\w+)\s*\]\s*=\s*(?:React\.)?useState(?:<[^<>(]+>)?\s*\(/)
+  if(state)return 'React remembers '+n(state[1],'this value')+' between renders. Calling '+n(state[2],'the update function')+' asks React to use a new value the next time it draws this component.'
+  if(!py&&/^(?:React\.)?useEffect\(\s*\(\s*\)\s*=>/.test(code))return 'React runs this effect after updating the screen. Look at the list at the end of the effect to see which changes can trigger it again.'
+  const change=!py&&code.match(/\bon(Click|Change|Submit)=\{(\w+)\}/)
+  if(change)return 'When '+({Click:'the user clicks this element',Change:'the value changes',Submit:'the form is submitted'})[change[1]]+', React calls '+n(change[2],'the handler')+'. Look inside that function for the next step.'
   const loop=code.match(/^for\b\s*(?:\(\s*(?:const|let|var)\s+)?(\w+)\s+(of|in)\s+([\w.]+)\s*[):]/)
   if(loop) return 'Take one '+(!py&&loop[2]==='in'?'property name':'item')+' at a time from '+n(loop[3],'the collection')+'. Inside the loop, '+n(loop[1],'the loop variable')+' refers to the current one.'
   if(code==='continue')return 'Skip the rest of this pass through the loop and move on to the next one.'

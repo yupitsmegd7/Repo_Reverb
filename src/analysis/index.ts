@@ -1,5 +1,6 @@
 import type { Target, Tour } from '../types.ts'
 import { begin, finish, addDemo, dependencies } from './evidence.ts'
+import { connections } from './connections.ts'
 import { fixture } from './fixture.ts'
 import { snapshot } from './github.ts'
 import { inspect, inspectTarget } from './inspect.ts'
@@ -50,5 +51,21 @@ export function sampleTour():Tour {
   addDemo(t,'skip','A repeated address','Count the duplicate and move to the next row.','1 duplicate',[skip],'expected')
   addDemo(t,'summary','The retained rows and duplicate count','Print the registration totals.','3 rows, 2 unique emails, 1 duplicate',[total,...asserts,cite('src/cli.js',7)],'expected')
   tour.targets=[t]
+  t.connections=connections(ctx,t,ctx.paths)
+  // The fixture is fixed. Explain the two handoffs in terms of real guest rows.
+  for(const link of t.connections){
+    const call=tour.evidence.find(e=>e.id===link.evidenceIds[0])
+    if(call?.path!=='src/cli.js')continue
+    if(call.startLine===5){
+      link.text='The file starts as one long piece of text called `csv`. In `cli.js`, the program hands that text to `parseRows` in `roster.js`.'
+      link.detail='The parser skips the header and turns the remaining lines into three records. Each record has a name and an email. Back in `cli.js`, the variable `rows` now holds that list.'
+      link.evidenceIds[1]=cite(roster,1,6)
+    }
+    if(call.startLine===6){
+      link.text='The next line passes `rows` to `trimRoster`. It compares the emails and returns three values together. The caller saves them in `result`.'
+      link.detail='`result.kept` holds the original rows that made the cut. `result.duplicates` counts the skipped rows. The terminal prints only `result.summary`, the sentence with the totals.'
+      link.evidenceIds[0]=cite('src/cli.js',6,2)
+    }
+  }
   return finish(ctx)
 }

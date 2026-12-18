@@ -4,6 +4,7 @@ import {tourPath} from './session'
 import type {Evidence, ToolProps} from './types'
 import type {Story} from './stories'
 import Excerpt from './Excerpt'
+import {workedExample} from './workedExample'
 import {explainProject} from './projectExplanation'
 import {codeNotes} from './analysis/codeNotes.mjs'
 
@@ -122,6 +123,7 @@ export function Journal({posts,p}:Page){
         <p>{t.description}</p>
         <nav aria-label="Guide shortcuts">
           <button onClick={()=>jump('how-it-works')}><BookOpen size={16}/>How it works</button>
+          {!!t.connections?.length&&<button onClick={()=>jump('file-connections')}><FileCode2 size={16}/>File connections</button>}
           <button onClick={()=>jump('project-overview')}><Text size={16}/>Overview</button>
           <button onClick={()=>jump('setup-guide')}><SquareTerminal size={16}/>Setup commands</button>
           <button onClick={()=>jump('ai-guide')}><KeyRound size={15}/>AI API</button>
@@ -139,36 +141,106 @@ export function Journal({posts,p}:Page){
 function Paragraph({value}:{value:string}){
   return <p>{value.split(/(`[^`\n]+`)/).map((s,i)=>i%2?<code key={i}>{s.slice(1,-1)}</code>:s)}</p>
 }
-function GuestExample({p}:{p:GuideProps}){
-  return <div className="guest-comparison">
-    <div className="reading-options" role="group" aria-label="Last registration">
-      <button aria-pressed={!p.alt} onClick={()=>p.setAlt(false)}>Same inbox</button>
-      <button aria-pressed={p.alt} onClick={()=>p.setAlt(true)}>Different inbox</button>
-    </div>
-    <p aria-live="polite">Last email <code>{p.alt?'ava2@example.org':' ava@example.org '}</code></p>
+function SourceLinks({p,ids,labels=[]}:{p:GuideProps;ids:string[];labels?:string[]}){
+  return <div className="proof-links">{ids.map((id,i)=>{
+    const e=p.tour.evidence.find(item=>item.id===id)
+    return e&&<button key={id} className="note-source" onClick={()=>p.showSource(id)}>
+      <FileCode2 size={15}/><span>{labels[i]&&<b>{labels[i]} · </b>}{e.path} L{e.startLine}{e.startLine!==e.endLine&&'–'+e.endLine}</span>
+    </button>
+  })}</div>
+}
+function Depth({deep,setDeep}:{deep:boolean;setDeep:(v:boolean)=>void}){
+  return <div className="reading-options" role="group" aria-label="Explanation depth">
+    <button aria-pressed={!deep} onClick={()=>setDeep(false)}>Plain English</button>
+    <button aria-pressed={deep} onClick={()=>setDeep(true)}>In depth</button>
   </div>
 }
 
-function Explanation({p}:{p:GuideProps}){
-  const steps=explainProject(p.tour,p.target,p.alt)
-  return <section className="explanation" id="how-it-works">
-    <div>
-      <h2>How it <em>works.</em></h2>
-      {p.tour.sample?<GuestExample p={p}/>:<p className="reading-context">Based on the files in this revision. Repo Reverb hasn’t run the project.</p>}
+function Example({p}:{p:GuideProps}){
+  const [index,select]=useState(2)
+  const example=workedExample(p.tour,p.target,p.alt)
+  if(!example)return null
+  if(example.kind==='text'){
+    return <div className="worked-example">
+      <h3>Follow one value</h3>
+      <p>{example.basis==='documented'?'This input and result match the README example.':'An illustrative input based on the operations in this function.'}</p>
+      <ol className="text-changes">
+        <li>Start with<code>{JSON.stringify(example.input)}</code></li>
+        {example.steps.map(({line,action,value},i)=><li key={i}>
+          <button onClick={()=>p.showSource(example.source)}>L{line}</button> {action}
+          <code>{JSON.stringify(value)}</code>
+        </li>)}
+      </ol>
+      <SourceLinks p={p} ids={example.evidenceIds}/>
     </div>
-    <ol className="reading-steps">
-      {steps.map(part=>{
-        const source=p.tour.evidence.find(e=>e.id===part.evidenceIds[0])
-        return <li key={part.title}>
-          <h3>{part.title}</h3>
-          <Paragraph value={part.text}/>
-          {source&&<button className="note-source" onClick={()=>p.showSource(source.id)}>
-            <FileCode2 size={15}/>{source.path} L{source.startLine}{source.startLine!==source.endLine&&'–'+source.endLine}
-          </button>}
-        </li>
-      })}
-    </ol>
+  }
+  const current=example.rows[index]
+  if(!current)return null
+  return <div className="worked-example">
+    <h3>Follow a registration</h3>
+    <p>Change the last email, then pick a row to see what the program remembers.</p>
+    <div className="reading-options" role="group" aria-label="Last registration">
+      <button aria-pressed={!p.alt} onClick={()=>{p.setAlt(false);select(2)}}>Same inbox</button>
+      <button aria-pressed={p.alt} onClick={()=>{p.setAlt(true);select(2)}}>Different inbox</button>
+    </div>
+    <div className="guest-list" role="group" aria-label="Registration to inspect">
+      {example.rows.map((row,i)=><button key={i} aria-pressed={index===i} onClick={()=>select(i)}>
+        <span>0{i+1}</span> {row.name}<strong>{row.first?'Skip':'Keep'}</strong>
+      </button>)}
+    </div>
+    <div aria-live="polite" aria-atomic="true">
+      <dl>
+        <dt>Email in row {index+1}</dt><dd><code>{JSON.stringify(current.email)}</code></dd>
+        <dt>Comparison key</dt><dd><code>{JSON.stringify(current.key)}</code></dd>
+      </dl>
+      <p>{current.decision}</p>
+      <div className="guest-counts">{current.kept} kept <span>·</span> {current.duplicates} skipped so far</div>
+      <SourceLinks p={p} ids={current.evidenceIds}/>
+    </div>
+  </div>
+}
+function Connections({p}:{p:GuideProps}){
+  const links=p.target.connections
+  if(!links?.length)return null
+  return <section className="file-connections" id="file-connections">
+    <div>
+      <h2>How files <em>work together.</em></h2>
+      <p className="reading-context">An import makes a name available. Open each example to see where the code uses it and where it’s defined. These links show possible paths through the source.</p>
+    </div>
+    <div>{links.map(({title,text,detail,evidenceIds},i)=>
+      <details key={evidenceIds.join('-')} open={i===0}>
+        <summary><span>0{i+1}</span><span>{title.replaceAll('`','')}</span></summary>
+        <Paragraph value={text}/>
+        <Paragraph value={detail}/>
+        <SourceLinks p={p} ids={evidenceIds} labels={['Use','Definition','Import']}/>
+      </details>
+    )}</div>
   </section>
+}
+function Explanation({p}:{p:GuideProps}){
+  const [deep,setDeep]=useState(false)
+  const steps=explainProject(p.tour,p.target,p.alt)
+  return <>
+    <section className="explanation" id="how-it-works">
+      <div>
+        <h2>How it <em>works.</em></h2>
+        {!p.tour.sample&&<p className="reading-context">Based on the files in this revision. Repo Reverb hasn’t run the project.</p>}
+        <Example p={p}/>
+      </div>
+      <div>
+        {steps.some(s=>s.detail)&&<Depth deep={deep} setDeep={setDeep}/>}
+        <ol className="reading-steps">
+          {steps.map(part=><li key={part.title}>
+            <h3>{part.title}</h3>
+            <Paragraph value={part.text}/>
+            {deep&&part.detail&&<div className="deeper"><Paragraph value={part.detail}/></div>}
+            <SourceLinks p={p} ids={deep?part.evidenceIds:part.evidenceIds.slice(0,1)}/>
+          </li>)}
+        </ol>
+      </div>
+    </section>
+    <Connections p={p}/>
+  </>
 }
 
 function AnnotatedCode({p,item,deep}:{p:GuideProps;item:Evidence;deep:boolean}){
@@ -212,11 +284,8 @@ export function Walkthrough({p,posts,post}:Page&{post:Story}){
       <Cover index={posts.indexOf(post)}/>
       <div className="story-prose">
         <Paragraph value={post.excerpt}/>
-        {canExpand&&<div className="reading-options" role="group" aria-label="Explanation depth">
-          <button aria-pressed={!deep} onClick={()=>setDeep(false)}>Plain English</button>
-          <button aria-pressed={deep} onClick={()=>setDeep(true)}>In depth</button>
-        </div>}
-        {p.tour.sample&&post.id==='matching'&&<GuestExample p={p}/>}
+        {canExpand&&<Depth deep={deep} setDeep={setDeep}/>}
+        {post===posts[0]&&(deep||p.tour.sample)&&<Example p={p}/>}
         {post.sections.map(({title,text,detail,evidenceIds,stepId},i)=>{
           const [first,...more]=[...new Set(evidenceIds)].map(id=>p.tour.evidence.find(e=>e.id===id)).filter((e):e is Evidence=>!!e)
           const step=p.target.steps.find(s=>s.id===stepId)

@@ -4,6 +4,7 @@ import type {ToolProps,Tour,Target,AIInfo} from './types'
 import {setupPlan,locationOf,titleOf,type Instruction} from './analysis/plan'
 import {Journal,Walkthrough,type GuideProps} from './Journal'
 import {stories} from './stories'
+import {workedExample} from './workedExample'
 import {explainProject} from './projectExplanation'
 import {codeNotes} from './analysis/codeNotes.mjs'
 import WorkflowMap,{overviewSVG,overviewMermaid} from './map'
@@ -136,7 +137,34 @@ function guideDocument({tour:t,target:g,alt}:ToolProps,md:boolean){
   title(g.name,1);line((t.sample?'Sample · ':'')+t.owner+'/'+t.name+' · '+t.sha)
   line(g.description);line([g.audience,...g.stack,'License · '+t.license].join(' / '))
   title('How it works')
-  for(const step of explainProject(t,g,alt)){title(step.title,3);line(step.text+refs(step.evidenceIds))}
+  for(const step of explainProject(t,g,alt)){
+    title(step.title,3)
+    line(step.text+refs(step.evidenceIds))
+    if(step.detail)line(step.detail)
+  }
+  const example=workedExample(t,g,alt)
+  if(example?.kind==='guests'){
+    title('Follow a registration',3)
+    line('Guest list'+refs([example.source]))
+    example.rows.forEach((row,i)=>{
+      code('Row '+(i+1)+' · '+JSON.stringify(row.email)+' → '+JSON.stringify(row.key))
+      line(row.decision+' '+row.kept+' kept and '+row.duplicates+' skipped so far.'+refs(row.evidenceIds))
+    })
+  }else if(example?.kind==='text'){
+    title('Follow one value',3)
+    line((example.basis==='documented'?'This input and result match the README example.':'Illustrative input based on the source.')+refs(example.evidenceIds))
+    code(JSON.stringify(example.input))
+    for(const step of example.steps){line('L'+step.line+' · '+step.action);code(JSON.stringify(step.value))}
+  }
+  if(g.connections?.length){
+    title('How files work together')
+    line('These examples come from reading the source. Actual calls depend on what runs.')
+    for(const c of g.connections){
+      title(c.title,3)
+      line(c.text+' '+c.detail)
+      line('Use'+refs([c.evidenceIds[0]])+' · Definition'+refs([c.evidenceIds[1]])+' · Import'+refs([c.evidenceIds[2]]))
+    }
+  }
   title('Code walkthroughs')
   for(const story of stories(t,g,alt)){
     title(story.title,3)
@@ -200,7 +228,7 @@ function guideDocument({tour:t,target:g,alt}:ToolProps,md:boolean){
 export function Exports({p,close}:{p:ToolProps;close:()=>void}){
   const save=(format:string)=>{
     const root=p.tour.name+'-'+p.tour.sha.slice(0,7)
-    if(format==='json')download(root+'.json',new Blob([JSON.stringify({...p.tour,targets:p.tour.targets.map(t=>({...t,explanation:explainProject(p.tour,t,p.alt),walkthroughs:stories(p.tour,t,p.alt).map(story=>({
+    if(format==='json')download(root+'.json',new Blob([JSON.stringify({...p.tour,targets:p.tour.targets.map(t=>({...t,explanation:explainProject(p.tour,t,p.alt),workedExample:workedExample(p.tour,t,p.alt),walkthroughs:stories(p.tour,t,p.alt).map(story=>({
       ...story,sections:story.sections.map(part=>{
         const e=p.tour.evidence.find(e=>e.id===part.evidenceIds[0])
         return {...part,lineNotes:e?codeNotes(e):[]}

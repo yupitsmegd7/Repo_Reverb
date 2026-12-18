@@ -156,8 +156,8 @@ function examplePair(ctx:Context,target:Target,path:string):OverviewBlock|undefi
   if(!proof || proof.startLine<2 || unsafe.test(step.input+' '+step.result))return
   const input=ctx.lines[path][proof.startLine-2].trim()
   if(/^#{1,6}\s/.test(proof.excerpt) && (!target.entries.some(e=>e.endsWith('.py')) || /^#\s+(?:example|install|usage|features|about|license|setup|contributing|limitations?|development|support)\b/i.test(proof.excerpt)))return
-  const call=input.match(/^(?:await )?([a-zA-Z][\w.]{0,40})\(\s*(['"])([\w .,!?-]{1,70})\2\s*\);?$/)
-  const output=step.result.match(/^['"]?([\w .,!?-]{1,85})['"]?$/)
+  const call=input.match(/^(?:await )?([a-zA-Z][\w.]{0,40})\(\s*(['"])([\p{L}\p{N}\p{So}_ .,!?-]{1,70})\2\s*\);?$/u)
+  const output=step.result.match(/^['"]?([\p{L}\p{N}\p{So}_ .,!?-]{1,85})['"]?$/u)
   if(!call || !output || step.input!==input || /^(?:console\.|print|alert|eval)/.test(call[1]))return
   if(noise.test(output[1]) || noise.test(call[3]))return
   return {title:example,text:'The README shows '+call[1]+' turning “'+call[3]+'” into “'+output[1]+'”.',

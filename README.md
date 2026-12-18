@@ -8,6 +8,8 @@ The landing page pairs a looping cherry tree with garden illustrations, serif he
 
 Paste a public GitHub link or open **Try a sample repo**. On the Project Guide, choose **How it works** for the shortest path through the example. Each step links to the lines behind it. Open a walkthrough and switch between **Plain English** for the main idea and **In depth** for the reasoning and individual code operations. Select a line number beside a note to highlight the matching code.
 
+Select **File connections** to follow a value across files. For example, `src/cli.js` calls `parseRows(csv)`. That function lives in `src/roster.js`. The caller saves the list it gets back as `rows` and gives that list to `trimRoster(rows)`. The next line prints only the summary. Use the three links under a connection to inspect the use, definition and import.
+
 ### Follow one registration
 
 Ava signs up as `Ava@example.org`. Lee registers next. Another Ava types ` ava@example.org ` with spaces. Should the organizer send two invitations or three?
@@ -17,11 +19,17 @@ Ava signs up as `Ava@example.org`. Lee registers next. Another Ava types ` ava@e
 3. A set stores the keys the program has already seen. The first Ava and Lee each add a new key. The last row matches an existing key, so the program counts it as a duplicate. It keeps the two original rows and prints the totals.
 4. Choose **Different inbox**. Changing the last email to `ava2@example.org` creates a third key. Both people named Ava now stay on the list. This is why the totals count distinct addresses and cannot establish attendance.
 
+Select any of the three rows to compare the raw email with its key and see how many rows the program has kept so far. Use **In depth** to see why the first spelling survives, how the duplicate branch skips an update and why the two totals must add up to three.
+
 ### What happens with your own repository
 
 The browser resolves the GitHub link to a specific commit and reads selected text files. It looks for manifests, documentation, imports, entry points, example inputs and tests. If it finds several packages, you can switch the current package in the guide.
 
 The analyzer connects each finding to a file and a line range. For example, if the README shows a function turning “hello dogs” into “hello-dogs”, the guide can point out that the space at position six became a hyphen. It then looks for the function in the source. A documented example is an expected result. An assertion shows a check the author wrote. Neither proves that this version passed a test.
+
+For a supported text function, **Follow one value** shows the input and the result of each operation. For instance, trimming `"  Hello World  "` gives `"Hello World"`, lowercasing gives `"hello world"`, and replacing each space with a dash gives `"hello-world"`. Each line links back to the function. The guide uses a README example when the function name and calculated result match. Otherwise it labels the input as illustrative. It skips unsupported operations instead of running repository code.
+
+When a local import, a direct use and a definition line up, **How files work together** shows up to three connections. A React component can pass an input called a prop to a child. A function can pass its result back to the caller. Dynamic imports and indirect calls may be missing. These examples and their source references are included in the guide exports.
 
 The reader explains recognized JavaScript, TypeScript and Python operations in the displayed excerpts. It skips unsupported lines. A shortened excerpt can omit later branches, and an import alone cannot show that a function ran. Open the original source to check the full context. The guide, workflow, video and presenter notes share the same selected target and revision.
 
@@ -147,4 +155,3 @@ Set `TEST_FULL_RENDER=1` on the second command to regenerate and download a full
 | `public/garden`, `public/neural`, `scripts/prepare-voice.mjs` | Landing page artwork, speech engine and model setup |
 | `fixture`, `tests` | Reproducible example and regression tests |
 | `api`, `renderer`, `docker-compose.yml` | Optional local services, migrations, storage and rendering |
-

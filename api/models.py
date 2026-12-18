@@ -105,6 +105,11 @@ class OverviewBlock(CitedDetail):
     text: str
 
 
+class FileConnection(OverviewBlock):
+    detail: str
+    evidenceIds: list[ID] = Field(min_length=3, max_length=3)
+
+
 class AIProvider(CitedDetail):
     name: str
     status: AIStatus
@@ -128,6 +133,7 @@ class Target(BaseModel):
     dependencies: list[dict]
     setup: list[dict]
     overview: list[OverviewBlock] | None = None
+    connections: list[FileConnection] | None = None
     ai: AIInfo | None = None
 
 
@@ -162,7 +168,7 @@ class Tour(BaseModel):
             claims = [c.get("id") for c in t.claims]
             if not all(isinstance(c, str) for c in claims) or len(claims) != len(set(claims)):
                 raise ValueError("Invalid claims")
-            details: list[CitedDetail] = list(t.overview or [])
+            details: list[CitedDetail] = [*(t.overview or []), *(t.connections or [])]
             if t.ai is not None:
                 details.extend([t.ai, *t.ai.providers])
             if any(i not in ids for item in details for i in item.evidenceIds):

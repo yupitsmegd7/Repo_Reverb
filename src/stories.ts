@@ -113,7 +113,7 @@ const listing = new Intl.ListFormat('en', {type:'conjunction'})
 function focus(source: Evidence) {
   const lines = source.excerpt.split('\n')
   const head = lines[0].trim()
-  const route = head.match(/^@?(?:app|router)\.(get|post|put|patch|delete)\(\s*["'](\/[\w:./-]{0,70})['"]/i)
+  const route = head.match(/^@?(?:app|router)\.(get|post|put|patch|delete)\(\s*["'](\/[\w:./{}-]{0,70})['"]/i)
   if (route) {
     const name = route[1].toUpperCase() + ' ' + route[2]
     return {name, text: 'The route pairs the ' + route[1].toUpperCase() + ' method with the path ' + route[2] + '. The handler decides what to send back. When comparing this with a request, check both the method and the path.'}
@@ -203,6 +203,8 @@ export function stories(tour: Tour, target: Target, alt: boolean): Story[] {
   const imports = deps.slice(0, 3).map((d, index) => {
     const local = tour.evidence.find(e => e.path === d.to)
     const refs = local ? [...new Set([...d.evidenceIds,local.id])] : d.evidenceIds
+    const link=target.connections?.find(c=>c.evidenceIds[2]===d.evidenceIds[0])
+    if(link)return {title:basename(d.to),text:link.text,detail:link.detail,evidenceIds:link.evidenceIds}
     const detail = local
       ? 'Open ' + d.to + ' beside this line. Match each imported name to the code that defines it. An alias can give it a different name in each file.'
       : d.to.startsWith('node:')

@@ -85,6 +85,18 @@ export function inspectTarget(ctx:Context,cwd='.',roots=['.']):Target {
     addDemo(t,'read',readme,heading>=0?'Locate the “'+reference+'” section.':'Read the project introduction.',heading>=0?reference:t.description,[ref])
   }
   const run=t.setup.find(s=>s.phase==='run' && s.command)
+  // Follow an unambiguous documented definition or launch command instead
+  // of whichever conventional filename happened to sort first.
+  const symbol=useLine>=0?docs[useLine].match(/(?:^|[=\s.])(\w+)\s*\(/)?.[1]:''
+  const defines=(l:string)=>l.length<210 && l.match(/^(?:(?:export|default|async|public|pub)\s+)*(?:def|function|class|fn|func|const)\s+(\w+)\b/)?.[1]===symbol
+  const candidates=symbol?src.filter(path=>lines[path].some(defines)):[]
+  const script=run?.command?.match(/^(?:npm|yarn|pnpm|bun) (?:run )?([\w:-]+)$/)?.[1]
+  const scripts=pkg.scripts
+  const cmd=script&&scripts&&typeof scripts==='object'&&Object.hasOwn(scripts,script)?(scripts as Record<string,unknown>)[script]:run?.command
+  const filename=typeof cmd==='string'&&cmd.match(/^(?:node|python3?) (?:\.\/)?([\w./-]+\.(?:[cm]?js|py))(?: |$)/)?.[1]
+  const launched=filename&&src.find(p=>p===full(cwd,filename))
+  const focus=candidates.length===1?candidates[0]:launched
+  if(focus)t.entries=[focus,...t.entries.filter(p=>p!==focus)].slice(0,6)
   if(importLine>=0) {
     const statement=plain(docs[importLine],115)
     const refs=[cite(readme,importLine+1,Math.min(5,(useLine>importLine?useLine-importLine+1:1)))]
@@ -96,9 +108,8 @@ export function inspectTarget(ctx:Context,cwd='.',roots=['.']):Target {
   if(entry) {
     const code=lines[entry]
     const route=code.findIndex(l=>/^\s*(?:@(?:app|router)|app|router)\.(?:get|post|put|patch|delete)\(\s*["'][^"']{1,90}["']/.test(l))
-    const symbol=useLine>=0?docs[useLine].match(/(?:^|[=\s.])(\w+)\s*\(/)?.[1]:''
     const fn=code.findIndex(l=>/^\s*(?:(?:export|default|async|public|pub)\s+)*(?:(?:def|function|class|fn|func)\s+\w+|const\s+\w+\s*=\s*(?:async\s*)?\()/.test(l) && l.length<=210)
-    const matching=symbol?code.findIndex(l=>l.length<210 && l.match(/(?:def|function|class|fn|func|const)\s+(\w+)\b/)?.[1]===symbol):-1
+    const matching=symbol?code.findIndex(defines):-1
     const at=route>=0?route:matching>=0?matching:fn>=0?fn:0
     const line=plain(code[at],90).replace(/\s*[{:]$/,'')
     const info=route>=0?'Inspect the registered endpoint.':matching>=0?'Find the definition of '+symbol+' in '+entry+'.':fn>=0?'Read a definition in '+entry+'.':'Inspect the opening lines in '+entry+'.'

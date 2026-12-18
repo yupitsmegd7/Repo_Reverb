@@ -196,6 +196,10 @@ class TestService(unittest.TestCase):
         self.assertEqual(self.client.put(path, headers=auth(info), json=body).status_code, 409)
         self.assertEqual(self.client.get(path + "/revisions/1", headers=auth(info)).json(), tour)
         self.assertEqual(self.client.get(path, headers=auth(info)).json()["tour"], updated)
+        link = updated["targets"][0]["connections"][0]
+        for ids in [["absent"] * 3, link["evidenceIds"][:2]]:
+            with patch.dict(link, evidenceIds=ids):
+                self.assertEqual(self.client.post("/tours", json={"tour": updated}).status_code, 422)
         updated["targets"][0]["steps"][0]["evidenceIds"] = ["absent"]
         self.assertEqual(self.client.post("/tours", json={"tour": updated}).status_code, 422)
 

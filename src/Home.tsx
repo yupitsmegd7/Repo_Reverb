@@ -25,11 +25,29 @@ export function Customize({settings,change}:{settings:Settings;change:(s:Partial
 }
 export function How(){
   return <div className="how">
-    {[
-      [GitBranch,'Paste a public GitHub link','Repo Reverb reads selected files at one commit. It checks documentation, manifests, examples, and source code without running the repository.'],
-      [NotebookTabs,'Follow one example','Read the overview, check API requirements, and trace setup commands back to their sources. Select an input and step through the workflow map to see what changes.'],
-      [Clapperboard,'Watch or present','Edit a one- or two-minute demo, download captions, or rehearse with an adjustable teleprompter.']
-    ].map(([Icon,title,body])=><section key={String(title)}><Icon size={21}/><div><h3>{String(title)}</h3><p>{String(body)}</p></div></section>)}
+    <section><GitBranch size={21}/><div>
+      <h3>Start with one version of the project</h3>
+      <p>Paste a public GitHub link and select <strong>Create tour</strong>. Repo Reverb reads selected files from one commit, a saved version of the project. That keeps the guide and its source links in sync even if the code changes tomorrow.</p>
+    </div></section>
+    <section><NotebookTabs size={21}/><div>
+      <h3>Follow an example in Project Guide</h3>
+      <p>Open a walkthrough. When both views are available, choose <strong>Plain English</strong> for the main idea or <strong>In depth</strong> to see how the code gets there. Pick a step on the workflow map to see what goes in and what comes out.</p>
+    </div></section>
+    <section><Clapperboard size={21}/><div>
+      <h3>Turn the explanation into a demo</h3>
+      <p>In <strong>Video Studio</strong>, edit the narration scene by scene and preview the voice before exporting. For a live talk, open <strong>Presenter</strong> and rehearse with timed cues. Adjust the pace to give a tricky step more time.</p>
+    </div></section>
+    <details className="run-tour"><summary>How does Repo Reverb know what the code does?</summary>
+      <p>The README describes the author’s intent. Setup files such as <code>package.json</code> can show which commands start the project. Repo Reverb looks for those commands, examples and matching code, then links the guide back to the files it found.</p>
+      <p>Use <strong>View source</strong> to check a claim. A documented result comes from the author’s example. An inferred step is a likely explanation based on the files. Repo Reverb never runs the project or its tests.</p>
+      <p>Open <strong>Inspection scope</strong> at the bottom of the guide to check what was skipped. If the guide finds no AI key, check the project’s own setup instructions before assuming you can run it without one.</p>
+    </details>
+    <details className="run-tour"><summary>Why does the sample keep only two emails?</summary>
+      <p>In <code>guests.csv</code>, Ava signs up twice and Lee once. Ava’s first address starts with a capital A. The last has spaces around it. In <code>src/roster.js</code>, this line makes a copy for comparison.</p>
+      <pre>const key = row.email.trim().toLowerCase()</pre>
+      <p><code>trim()</code> removes spaces at each end. <code>toLowerCase()</code> turns the capital A into a lowercase a. Both copies now read <code>ava@example.org</code>.</p>
+      <p>The program remembers each address it has seen. It keeps Ava’s original row, keeps Lee’s, then skips Ava’s repeat. Change the last address to <code>ava2@example.org</code> and the extra digit makes it a new address. All three rows now count.</p>
+    </details>
     <details className="run-tour"><summary>Run Repo Reverb locally</summary>
       <p>Repo Reverb uses rule-based analysis and local neural speech synthesis. It needs no AI API key. With Node.js 24 and npm installed, open the Repo_Reverb project folder in a terminal.</p>
       <pre>{'npm ci\nnpm run dev'}</pre>
@@ -107,11 +125,11 @@ function Features({open,still}:{open:HomeProps['sample'];still:boolean}){
   </section>
 }
 const tourSteps=[
-  ['Link','a repository','Paste a public GitHub URL. You can also link to a specific branch, tag, or commit.','github.com/owner/project'],
-  ['Trace','the code','Follow the workflow map from an example input to the lines of code that handle it.','guests.csv  →  trimRoster()  →  2 unique emails'],
-  ['Present','the project','Choose a video length, edit the narration, or rehearse your script with timed cues.','Video  /  Captions  /  Presenter notes']
+  ['Link','a repository','Paste a public GitHub link. Repo Reverb looks for the README, setup files and source code in a single version of the project. It never runs the project.','guests.csv  →  3 signups'],
+  ['Trace','the code','Open Project Guide to check setup commands and API requirements. Follow an example through the workflow map and open the source to see why a step works.','Ava@example.org  →  ava@example.org'],
+  ['Present','the project','Explain the result in your own words. Edit a one- or two-minute walkthrough in Video Studio, or practice a live talk with the Presenter teleprompter.','3 signups  =  2 unique emails  +  1 duplicate']
 ]
-function Process({still}:{still:boolean}){
+function Process({still,how}:{still:boolean;how:HomeProps['how']}){
   const [selected,set]=useState(0),[manual,select]=useState(false)
   useEffect(()=>{
     if(still||manual)return
@@ -131,7 +149,11 @@ function Process({still}:{still:boolean}){
         <span className="step-num">0{i+1}<i className={i===selected&&!manual&&!still?'advancing':''}/></span>
         <span className="step-title">{verb} {object}</span><span>{summary}</span>
       </button>)}</div>
-      <div className="step-out"><SquareTerminal size={17}/><code key={selected}>{tourSteps[selected][3]}</code></div>
+      <div className="step-out">
+        <span><SquareTerminal size={17}/>RosterTrim example</span>
+        <code key={selected}>{tourSteps[selected][3]}</code>
+        <button onClick={how} aria-haspopup="dialog">How the guide is built <ArrowUpRight size={16}/></button>
+      </div>
     </div>
   </section>
 }
@@ -233,7 +255,7 @@ export default function Home(p:HomeProps){
         </div>
       </section>
       <Features open={p.sample} still={paused}/>
-      <Process still={paused}/>
+      <Process still={paused} how={p.how}/>
       <More start={()=>{visit('start');input.current?.focus({preventScroll:true})}} p={p}/>
     </main>
   </div>
@@ -245,7 +267,7 @@ function Preview({open}:{open:HomeProps['sample']}){
     <div className="pv-inner" key={tab}>
       <div className="pv-copy">
         <div className="pv-title"><h2>RosterTrim</h2><span>Sample repo</span></div>
-        <p>{tab==='guide'?'A Node.js tool that removes duplicate emails from a registration CSV.':tab==='video'?'Watch three registrations become two unique addresses in a narrated walkthrough.':'Practice explaining how the project handles two signups with the same email address.'}</p>
+        <p aria-live="polite">{tab==='guide'?(alt?'The extra 2 makes the last address different. RosterTrim keeps all three rows, even though two names match.':'Ava signs up twice. RosterTrim ignores capital letters and spaces at either end of each email, so it spots the repeat.'):tab==='video'?'Watch three registrations become two unique addresses in a narrated walkthrough.':'Practice explaining how the project handles two signups with the same email address.'}</p>
         {tab==='guide'?<button className="button pv-next" onClick={()=>open('guide',alt?'keep':'skip',alt)}><GitBranch size={16}/>Explore workflow</button>:
         <button className="button pv-next" onClick={()=>open(tab)}>{tab==='video'?<Clapperboard size={16}/>:<Mic size={16}/>}{tab==='video'?'Edit narration':'Rehearse talk'}</button>}
       </div>

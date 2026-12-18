@@ -60,7 +60,7 @@ export default function App(){
     }
   }
   useEffect(()=>{
-    const items=read<Tour[]>('tours',[]).map(t=>t.sample&&!t.targets[0]?.ai?sampleTour():t)
+    const items=read<Tour[]>('tours',[]).map(t=>t.sample&&!t.targets[0]?.connections?sampleTour():t)
     setList(items);setSettings(read('settings',defaults))
     const parse=()=>{
       const parts=location.hash.split('/')

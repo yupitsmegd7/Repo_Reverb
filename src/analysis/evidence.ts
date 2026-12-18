@@ -1,4 +1,5 @@
 import type { Tour, Target } from '../types.ts'
+import { connections } from './connections.ts'
 import { analyzeAI } from './ai.ts'
 import { buildOverview } from './overview.ts'
 import type { Snapshot } from './github.ts'
@@ -39,6 +40,7 @@ export function finish(ctx:Context) {
     const scope=ctx.scopes.get(t.cwd) || paths.filter(path=>t.cwd==='.'||path.startsWith(t.cwd+'/'))
     t.overview=buildOverview(ctx,t,scope)
     t.ai=analyzeAI(ctx,t,scope)
+    t.connections??=connections(ctx,t,scope)
   }
   for(const path of paths) if(!tour.evidence.some(e=>e.path===path)) cite(path,1,6)
   const keys=new Set(tour.evidence.map(e=>e.id))
@@ -50,7 +52,7 @@ export function finish(ctx:Context) {
     assert(claims.size===t.claims.length && t.steps.length>0 && new Set(t.steps.map(s=>s.id)).size===t.steps.length)
     assert(t.steps.every(s=>s.claimIds.every(id=>claims.has(id))))
     assert(t.entries.every(p=>paths.includes(p)))
-    for(const obj of [...t.steps,...t.setup,...t.claims,...t.dependencies,...(t.overview||[]),...(t.ai?[t.ai,...t.ai.providers]:[])]) assert(obj.evidenceIds.every(id=>keys.has(id)))
+    for(const obj of [...t.steps,...t.setup,...t.claims,...t.dependencies,...(t.connections||[]),...(t.overview||[]),...(t.ai?[t.ai,...t.ai.providers]:[])]) assert(obj.evidenceIds.every(id=>keys.has(id)))
     assert(t.setup.every(s=>!s.command || (s.evidenceIds.length>0 && !/[\n\r|;<>$&\x60]/.test(s.command))))
   }
   return tour

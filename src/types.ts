@@ -6,7 +6,7 @@ export type OverviewBlock = {title:string;text:string;evidenceIds:string[]}
 export type AIInfo = {status:'required'|'optional'|'detected'|'local'|'none'|'unknown';summary:string;providers:AIProvider[];evidenceIds:string[]}
 export type AIProvider = {name:string;status:AIInfo['status'];keys:string[];detail:string;evidenceIds:string[]}
 export type Target = {
- overview?:OverviewBlock[];ai?:AIInfo
+ overview?:OverviewBlock[];ai?:AIInfo;connections?:(OverviewBlock & {detail:string})[]
  id:string;name:string;cwd:string;description:string;audience:string;stack:string[];
  setup:SetupStep[];claims:Claim[];steps:DemoStep[];warnings:string[];entries:string[];
  dependencies:{from:string;to:string;evidenceIds:string[]}[]
